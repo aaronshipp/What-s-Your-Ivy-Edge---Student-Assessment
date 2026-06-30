@@ -1303,7 +1303,7 @@ let currentRound = 0;
 let rankings = Array(10).fill(null).map(() => null);
 let sortableInstance = null;
 let studentName = '';
-let lastPrimaryP = null;
+let lastPrimaryProfiles = [];
 
 // ─────────────────────────────────────────────
 //  INIT
@@ -1441,17 +1441,19 @@ function showResults() {
 
   // Sort letters by score descending
   const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
-  const [primaryLetter, primaryScore] = sorted[0];
-  const primaryP = PERSONALITIES[primaryLetter];
-  lastPrimaryP = primaryP;
+  const topScore = sorted[0][1];
+  const primaryEntries = sorted.filter(([, score]) => score === topScore);
+  const primaryProfiles = primaryEntries.map(([letter]) => PERSONALITIES[letter]);
+  const isTie = primaryProfiles.length > 1;
+  lastPrimaryProfiles = primaryProfiles;
 
   // ── Score grid
   const grid = document.getElementById('score-grid');
   grid.innerHTML = '';
-  sorted.forEach(([letter, score], i) => {
+  sorted.forEach(([letter, score]) => {
     const p = PERSONALITIES[letter];
     const pct = Math.round((score / maxScore) * 100);
-    const isPrimary = i === 0;
+    const isPrimary = score === topScore;
     grid.innerHTML += `
       <div class="color-card ${isPrimary ? 'primary' : ''}">
         <div class="accent-bar" style="background:${p.color}"></div>
@@ -1469,66 +1471,68 @@ function showResults() {
     `;
   });
 
-  // ── Primary profile
+  // ── Primary profile(s) — show every personality tied for the top score
   const profileEl = document.getElementById('primary-profile');
-  const traitsHTML = Object.entries(primaryP.traits).map(([k, v]) => `
-    <div class="trait-item">
-      <div class="trait-label">${k}</div>
-      <div class="trait-value">${v}</div>
-    </div>
-  `).join('');
-  const affirmHTML = primaryP.affirmations.map(a => `<li>${a}</li>`).join('');
-  const descParagraphs = primaryP.fullDesc.split('\n\n').map(p => `<p>${p}</p>`).join('');
-  const pt = primaryP.personalThoughts;
-  const ptHTML = `
-    <div class="personal-thoughts">
-      <h3>Personal Thoughts</h3>
-      <div class="pt-section">
-        <h4>What I like about being a ${primaryP.archetype.replace('The ', '')}</h4>
-        <ul>${pt.likes.map(x => `<li>${x}</li>`).join('')}</ul>
+  profileEl.innerHTML = primaryProfiles.map(primaryP => {
+    const traitsHTML = Object.entries(primaryP.traits).map(([k, v]) => `
+      <div class="trait-item">
+        <div class="trait-label">${k}</div>
+        <div class="trait-value">${v}</div>
       </div>
-      <div class="pt-section">
-        <h4>What I don't like about being a ${primaryP.archetype.replace('The ', '')}</h4>
-        <ul>${pt.dislikes.map(x => `<li>${x}</li>`).join('')}</ul>
+    `).join('');
+    const affirmHTML = primaryP.affirmations.map(a => `<li>${a}</li>`).join('');
+    const descParagraphs = primaryP.fullDesc.split('\n\n').map(p => `<p>${p}</p>`).join('');
+    const pt = primaryP.personalThoughts;
+    const ptHTML = `
+      <div class="personal-thoughts">
+        <h3>Personal Thoughts</h3>
+        <div class="pt-section">
+          <h4>What I like about being a ${primaryP.archetype.replace('The ', '')}</h4>
+          <ul>${pt.likes.map(x => `<li>${x}</li>`).join('')}</ul>
+        </div>
+        <div class="pt-section">
+          <h4>What I don't like about being a ${primaryP.archetype.replace('The ', '')}</h4>
+          <ul>${pt.dislikes.map(x => `<li>${x}</li>`).join('')}</ul>
+        </div>
+        <div class="pt-section">
+          <h4>Things I would never do</h4>
+          <ul>${pt.neverDo.map(x => `<li>${x}</li>`).join('')}</ul>
+        </div>
+        <div class="pt-section">
+          <h4>How to relate with me</h4>
+          <ul>${pt.howToRelate.map(x => `<li>${x}</li>`).join('')}</ul>
+        </div>
+        <div class="pt-section">
+          <h4>Things people say about me</h4>
+          <ul>${pt.peopleSay.map(x => `<li>${x}</li>`).join('')}</ul>
+        </div>
+        <div class="affirmations">
+          <h4>Things to affirm to yourself</h4>
+          <ul>${affirmHTML}</ul>
+        </div>
       </div>
-      <div class="pt-section">
-        <h4>Things I would never do</h4>
-        <ul>${pt.neverDo.map(x => `<li>${x}</li>`).join('')}</ul>
-      </div>
-      <div class="pt-section">
-        <h4>How to relate with me</h4>
-        <ul>${pt.howToRelate.map(x => `<li>${x}</li>`).join('')}</ul>
-      </div>
-      <div class="pt-section">
-        <h4>Things people say about me</h4>
-        <ul>${pt.peopleSay.map(x => `<li>${x}</li>`).join('')}</ul>
-      </div>
-      <div class="affirmations">
-        <h4>Things to affirm to yourself</h4>
-        <ul>${affirmHTML}</ul>
-      </div>
-    </div>
-  `;
+    `;
 
-  profileEl.innerHTML = `
-    <div class="profile-section">
-      <div class="profile-header" style="background:${primaryP.color}">
-        <div style="font-size:0.8rem;opacity:0.8;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;">Your Primary Color</div>
-        <h2>${primaryP.archetype} · ${primaryP.colorName}</h2>
-        <div class="sub">${primaryP.shortDesc}</div>
+    return `
+      <div class="profile-section">
+        <div class="profile-header" style="background:${primaryP.color}">
+          <div style="font-size:0.8rem;opacity:0.8;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;">${isTie ? "It's a Tie — One of Your Primary Colors" : 'Your Primary Color'}</div>
+          <h2>${primaryP.archetype} · ${primaryP.colorName}</h2>
+          <div class="sub">${primaryP.shortDesc}</div>
+        </div>
+        <div class="profile-body">
+          ${descParagraphs}
+          <div class="trait-grid">${traitsHTML}</div>
+          ${ptHTML}
+        </div>
       </div>
-      <div class="profile-body">
-        ${descParagraphs}
-        <div class="trait-grid">${traitsHTML}</div>
-        ${ptHTML}
-      </div>
-    </div>
-  `;
+    `;
+  }).join('');
 
-  // ── Secondary profiles (ranks 2–8, collapsible)
+  // ── Secondary profiles (remaining ranks, collapsible)
   const secEl = document.getElementById('secondary-profiles');
   secEl.innerHTML = '';
-  sorted.slice(1).forEach(([letter, score]) => {
+  sorted.slice(primaryProfiles.length).forEach(([letter, score]) => {
     const p = PERSONALITIES[letter];
     const descPara = p.fullDesc.split('\n\n')[0]; // just first paragraph
     secEl.innerHTML += `
@@ -1559,9 +1563,11 @@ function notifyInstructor() {
   btn.disabled = true;
   status.textContent = 'Sending...';
 
+  const personalityType = lastPrimaryProfiles.map(p => `${p.archetype} · ${p.colorName}`).join(' & ');
+
   emailjs.send('service_17hkhte', 'template_i2p1669', {
     student_name: studentName,
-    personality_type: `${lastPrimaryP.archetype} · ${lastPrimaryP.colorName}`
+    personality_type: personalityType
   }).then(() => {
     status.textContent = '✓ Sent! Your instructor has been notified.';
   }, (err) => {
